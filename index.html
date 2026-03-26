@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trail Pace Pro 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/gpxparser@3.0.8/dist/GPXParser.min.js"></script>
+    <style>
+        :root {
+            --primary-neon: #00FF00;
+            --bg-black: #0a0a0a;
+            --card-bg: rgba(30, 30, 30, 0.8);
+            --text-gray: #aaa;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-black);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: var(--primary-neon);
+            text-align: center;
+            letter-spacing: 1px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+        }
+
+        /* 玻璃擬態卡片 */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-gray);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        /* 美化輸入框 */
+        input[type="text"], input[type="number"], input[type="time"] {
+            width: 100%;
+            background: #252525;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 12px;
+            color: white;
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: border 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-neon);
+            box-shadow: 0 0 8px rgba(0, 255, 0, 0.2);
+        }
+
+        /* 霓虹特效按鈕 */
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-neon);
+            color: black;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            filter: brightness(0.8);
+        }
+
+        .btn-secondary {
+            background-color: #333;
+            color: white;
+            margin-top: 10px;
+        }
+
+        /* 分段卡片美化 */
+        .cp-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* 滑桿美化 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #444;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-neon);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        #status {
+            font-size: 0.85rem;
+            text-align: center;
+            margin-top: 10px;
+            color: #FFD700;
+        }
+
+        /* 結果顯示區 */
+        #result {
+            display: none;
+        }
+
+        #finalImageContainer img {
+            width: 100%;
+            border-radius: 12px;
+            margin-top: 15px;
+            border: 2px solid #333;
+        }
+
+        /* 隱藏原生檔案選擇器，改用自定義按鈕 */
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>⛰️ Trail Pace Pro</h1>
+
+        <div class="glass-card">
+            <label>1. 上載軌跡 (GPX)</label>
+            <label for="gpxFile" class="btn btn-secondary">📁 選擇 GPX 檔案</label>
+            <input type="file" id="gpxFile" accept=".gpx" onchange="handleGPX()">
+            <div id="status">等待軌跡上載...</div>
+        </div>
+
+        <div class="glass-card">
+            <div class="grid-2">
+                <div>
+                    <label>起步時間</label>
+                    <input type="time" id="startTime" value="08:00">
+                </div>
+                <div>
+                    <label>目標完賽 (小時)</label>
+                    <input type="number" id="targetTime" placeholder="如: 12.5" step="0.1">
+                </div>
+            </div>
+        </div>
+
+        <div id="cpInputsArea"></div>
+
+        <div id="calculateBtnArea" style="display:none; margin-bottom:30px;">
+            <button class="btn btn-primary" onclick="calculatePlan()">⚡ 生成分析結果</button>
+        </div>
+
+        <div id="result" class="glass-card"></div>
+
+        <div id="imageExportArea" style="display:none; margin-bottom:50px;">
+            <button class="btn btn-primary" onclick="generateWallpaper()" style="background: #00CCFF; color: white;">🖼️ 生成戰略桌布</button>
+            <div id="finalImageContainer"></div>
+        </div>
+
+        <canvas id="wallpaperCanvas" style="display:none;"></canvas>
+    </div>
+
+    <script>
+        // 這裡放入你之前的 JavaScript 代碼內容 (handleGPX, analyzeSectionsByPoints, calculatePlan, generateWallpaper 等)
+        // 記得檢查 calculatePlan 中產生的 HTML 字串，確保其 class 與這裡的 CSS 對應
+    </script>
+</body>
+</html>
